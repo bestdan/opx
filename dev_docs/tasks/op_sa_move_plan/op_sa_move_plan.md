@@ -102,27 +102,26 @@ an edit no longer takes effect until it is reinstalled.
 Order: 1 → 2 → 4, and 3 → 4. Then 4 → 5 and 4 → 6. Finally 6 → 7 → 8. Tasks
 1–2 (dotfiles) and task 3 (opx) can run in parallel.
 
+## Decisions
+
+Settled on 2026-12-14 after an independent consult (Codex, gpt-6.3-astra, read-only):
+
+- **Owner config protection:** files you own, accepted only when no one else can write them, behind a sandbox
+  `denyWrite` and `Edit`/`Write` denies. The home directory comes from the account database, never `HOME`. The hosts
+  path is fixed. Root ownership would add little against an agent, because the executable it protects is
+  user-owned too. Reopen this if the threat model grows to cover unsandboxed processes running as you.
+- **Plugin skill:** ships in task 6. `skills/1password-scaffold` currently tells users to put a service-account token in
+  the agent's environment, which contradicts op-sa, so the two are fixed together.
+- **Host-version contract:** `OP_SA_VERSION` stays 2. Version 2 means "supports `install --vaults`", and a version
+  number can't prove where a copy is installed. `op-sa check` (task 6) reports that instead.
+
 ## Open questions
 
-- **Q1. Where does the owner config live, and what protects it?** The
-  proposal is `~/.config/op-sa/owner.conf`, behind an agent sandbox `denyWrite`
-  and a permission deny on `Edit`/`Write`. The owner side refuses the file when
-  you don't own it or when anyone else can write to it. The weak point is that
-  today's account pin is a compiled-in constant *precisely so* the environment
-  cannot redirect it. A file is weaker than a constant unless agents cannot
-  write it. Is a sandbox `denyWrite` enough, or should the file be root-owned?
-- **Q2. Should hosts track opx `main` or a release tag?** Copying installs
-  (task 6) need a source. A tag gives every host the same reviewed version,
-  but needs a release step. `main` is simpler, and a bad merge reaches every
-  host on the next daily run.
-- **Q3. Does `op-sa` get its own plugin skill now?** The dotfiles playbook
-  would become `skills/op-sa/SKILL.md`. Task 6 includes it. It could slip to a
-  follow-up if the first five tasks are already big enough.
-- **Q4. Does the host-version contract need a bump?** The owner side probes
-  `op-sa --version` and refuses hosts older than `OWNER_MIN_HOST_VERSION`.
-  Only the paths move, so the plan assumes `OP_SA_VERSION=2` stays. Only the
-  error text changes, from "update its dotfiles checkout" to "reinstall op-sa
-  from opx".
+- **Q2. What should hosts install from: opx `main`, a release tag, or a commit SHA pinned in dotfiles and bumped by
+  PR?** The consult favours the pinned SHA, at 95%. The dotfiles merge policy already requires human review for
+  `setup.d/**` and `op/**`, so a pin makes every deployment of token-handling code an explicit, reviewed decision with
+  a known rollback. That only holds if the daily job stops running agent-writable checkout files; see the
+  daily-update thread.
 
 The size check found no contradictions: every task is size 5 or under, and no
 task states a time budget, quota or limit that conflicts with another.

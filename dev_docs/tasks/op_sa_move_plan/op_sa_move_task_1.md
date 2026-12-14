@@ -45,7 +45,8 @@ edit a tracked file. With a config file, they only have to edit that file. The a
   - `account`
   - `record_vault`
   - `refuse_host_prefix`, which may appear more than once
-  - `hosts_file`, which defaults to `~/.config/op-sa/hosts`
+
+  The hosts file is always `~/.config/op-sa/hosts`; no key can move it.
 
   An unknown key, a duplicate single-valued key or a malformed line refuses the run.
 - The owner side refuses to start unless the config file and the hosts file are:
@@ -56,6 +57,10 @@ edit a tracked file. With a config file, they only have to edit that file. The a
 
   It prints the account and the hosts file path in its plan output before minting anything, so a redirection is visible
   before a token moves.
+- **Find the owner's home directory from the account database (`id -un`, then
+  `dscl . -read /Users/<user> NFSHomeDirectory`), never from `HOME`.** The caller sets `HOME`, so a config path built
+  from it would be a path the caller chooses. That's the same argument as opx invariant 7.
+- **Every directory on the path to the config must also be a real directory, not a symlink.**
 - **There are no defaults for `account` or `record_vault`.** A missing key refuses the run, rather than falling back to
   the current values: if the file can't be read, nothing should run.
 - `refuse_host_prefix` keeps the case-insensitive prefix match from `owner__is_work_host`. Keep the check in both places
@@ -80,7 +85,8 @@ edit a tracked file. With a config file, they only have to edit that file. The a
 - **Code-enforced:**
   - `op/op_sa_owner.test.sh` gains cases that refuse each of these: a missing config file; a missing `account`; an
     unknown key; a duplicate `account`; a config file writable by group or world; a symlinked config file; a hosts
-    file in a directory others can write; a hostname matching `refuse_host_prefix`, in the hosts file and in the probe
+    file in a directory others can write; a symlinked directory on the config path; a forged `HOME`, which must not
+    move the config path; a hostname matching `refuse_host_prefix`, in the hosts file and in the probe
     reply.
   - A test checks that no `my.1password.com`, no `Private` vault literal and no prefix literal remains in
     `op/lib/op-sa-owner.sh`, by grepping the file. Reserved profile names (`OWNER_RESERVED_PROFILES`) are 1Password's
@@ -89,4 +95,7 @@ edit a tracked file. With a config file, they only have to edit that file. The a
 - **User-run:**
   - On the Mac, `op-sa config init`, then `op-sa push <profile> <host>` to a host already provisioned: the plan output
     names the account and hosts file, and the push completes.
-  - With a sandboxed agent session, confirm that a write to `~/.config/op-sa/owner.conf` is denied.
+  - With a sandboxed agent session, confirm that agents cannot change the config: a write to
+    `~/.config/op-sa/owner.conf`, an `mv` over it, and replacing the `~/.config/op-sa` directory are all denied.
+  - `push` has no confirmation pause (`op-sa-owner.sh:989-1004`), so the printed plan is a disclosure, not a gate.
+    Decide whether `push` should pause after it, as `provision` does.

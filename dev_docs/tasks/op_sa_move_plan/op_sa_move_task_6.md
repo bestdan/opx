@@ -47,6 +47,9 @@ sandbox stopped that same command from reading. The symlink turns a sandboxed wr
   decoded (`promptError`, `authorization timeout`, no profile); and running `op-sa which` and `op-sa check` unsandboxed.
   Point to `dev_docs/op-sa-playbook.md` for the details. The skill must not suggest any owner subcommand to an agent:
   those are the owner's to run at a terminal, and the harness denies them.
+- In the same change, fix `skills/1password-scaffold/SKILL.md` (Step 5, AI Agent). It currently tells users to
+  launch an agent with `OP_SERVICE_ACCOUNT_TOKEN=<token> op run … -- claude`, which puts the token in the agent's own
+  environment. That is what op-sa exists to prevent. Point it at op-sa instead, and bump that skill's version.
 - Bump the plugin `version` in both `.claude-plugin/*.json` manifests.
 - Document in the README:
   - the install;
