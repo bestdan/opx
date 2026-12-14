@@ -9,6 +9,7 @@ parent: op_sa_move
 is_blocked_by: op_sa_move_task_6
 related_files:
   - dotfiles:setup.d/65-op.sh
+  - dotfiles:setup.d/op-sa.pin
   - dotfiles:setup.d/setup.d.test.sh
   - dotfiles:scripts/doc_truth.test.sh
   - dotfiles:agents/settings.json
@@ -46,9 +47,17 @@ The research record is a dated record, so it stays as written.
 
 ## Task
 
-- In `setup.d/65-op.sh`, replace the two `ln -snf` lines with a call to opx's installer. It makes sure an opx checkout
-  exists (the source depends on Q2: `main` or a release tag), then runs `make install-op-sa`. It fails with a clear
-  message when opx isn't there, and never falls back to the old symlinks.
+- Add a pin file, `setup.d/op-sa.pin`, holding one full 40-character opx commit SHA. It sits under `setup.d/**`, so the
+  merge policy requires your review to change it. Moving op-sa forward means a PR that changes this one line.
+- In `setup.d/65-op.sh`, replace the two `ln -snf` lines with an install from the pin:
+  - fetch opx into a staging clone outside `~/src`, under `~/.local/share/op-sa/src`, which the task 6 `denyWrite`
+    covers;
+  - `git checkout --detach <sha>`, then check that `git rev-parse HEAD` equals the pin exactly before running anything
+    from the tree;
+  - run its `scripts/install-op-sa.sh`.
+
+  When the pin is unchanged, it does nothing. On any failure (fetch, SHA mismatch or install), the last good install
+  stays in place and the job reports it. It never falls back to the old symlinks.
 - **On each host, remove the old symlinks before the new install.** `make install-op-sa` replaces them. Leave no
   window where `~/.local/bin/op` is missing.
 - Delete `op/bin/`, `op/lib/`, the op-sa suites and `op/op_test_tree.sh`. Keep `op/dbus/`. Keep task 2's publication
@@ -69,6 +78,11 @@ The research record is a dated record, so it stays as written.
 
 - **Code-enforced:**
   - `dli check` passes in dotfiles.
+  - `setup.d.test.sh` covers the pin:
+    - a pin that isn't a full SHA is refused;
+    - a staging clone whose `HEAD` differs from the pin is refused before anything in it runs;
+    - a failed install leaves the previous `~/.local/bin/op` target in place;
+    - an unchanged pin does nothing.
   - `git grep -nE 'op/(bin|lib)/'` in dotfiles returns only dated records.
 - **User-run:**
   - On the Mac, and on each host that holds a token: run the daily setup, then `op-sa check`. It reports the opx-installed

@@ -114,14 +114,11 @@ Settled on 2026-12-14 after an independent consult (Codex, gpt-6.3-astra, read-o
   the agent's environment, which contradicts op-sa, so the two are fixed together.
 - **Host-version contract:** `OP_SA_VERSION` stays 2. Version 2 means "supports `install --vaults`", and a version
   number can't prove where a copy is installed. `op-sa check` (task 6) reports that instead.
-
-## Open questions
-
-- **Q2. What should hosts install from: opx `main`, a release tag, or a commit SHA pinned in dotfiles and bumped by
-  PR?** The consult favours the pinned SHA, at 95%. The dotfiles merge policy already requires human review for
-  `setup.d/**` and `op/**`, so a pin makes every deployment of token-handling code an explicit, reviewed decision with
-  a known rollback. That only holds if the daily job stops running agent-writable checkout files; see the
-  daily-update thread.
+- **Install source:** hosts install from a full commit SHA, pinned in dotfiles and bumped only by a reviewed PR. Chosen
+  by the owner; the consult also favoured it, at 95%. The dotfiles merge policy already requires human review for
+  `setup.d/**` and `op/**`, so every change to code that receives a token is deployed only after an explicit,
+  reviewed decision, and rolling back means reverting one line. This holds only once the daily job stops running
+  checkout files that agents can write. That fix is tracked separately, in dotfiles.
 
 The size check found no contradictions: every task is size 5 or under, and no
 task states a time budget, quota or limit that conflicts with another.
